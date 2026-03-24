@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="el">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>VR Αιγυπτιακό Μουσείο</title>
+  <script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
+  <style>
+    html, body { margin: 0; height: 100%; background: #000; font-family: system-ui, sans-serif; }
+    .hud { position: fixed; inset: 0 auto auto 0; z-index: 10; padding: 10px 12px; color: #fff; background: rgba(0,0,0,.46); margin: 10px; border-radius: 12px; max-width: 440px; line-height: 1.35; font-size: 14px; backdrop-filter: blur(6px); }
+    .enter-vr-note { font-weight: 700; color: #ffe08a; }
+  </style>
+</head>
+<body>
+  <div class="hud">
+    <div><strong>Αιγυπτιακό Ψηφιακό Μουσείο</strong></div>
+    <div class="enter-vr-note">Πάτησε ENTER VR για χρήση με VR μάσκα/Cardboard.</div>
+    <div>Κοίτα ένα έκθεμα για 5 δευτερόλεπτα για μεταφορά κοντά του.</div>
+    <div>Κοίτα έναν μπλε κύκλο στο δάπεδο για 2 δευτερόλεπτα για teleport.</div>
+  </div>
+
+  <a-scene renderer="colorManagement: true; physicallyCorrectLights: true; antialias: true" background="color: #f0ede6" vr-mode-ui="enabled: true" device-orientation-permission-ui="enabled: true" loading-screen="dotsColor: #8a6f45; backgroundColor: #f0ede6">
+    <a-assets timeout="300000">
+      <img id="floorimg" src="assets/parke.jpg" crossorigin="anonymous" />
+      <img id="walltex" src="assets/wall.jpg" crossorigin="anonymous" />
+      <img id="img1" src="assets/img1.jpg" crossorigin="anonymous" />
+      <img id="img2" src="assets/img2.jpg" crossorigin="anonymous" />
+      <img id="img3" src="assets/img3.jpg" crossorigin="anonymous" />
+      <img id="img4" src="assets/img4.jpg" crossorigin="anonymous" />
+      <img id="img5" src="assets/img5.jpg" crossorigin="anonymous" />
+      <img id="img6" src="assets/img6.jpg" crossorigin="anonymous" />
+      <img id="img7" src="assets/img7.png" crossorigin="anonymous" />
+      <img id="logo11" src="assets/logo11.png" crossorigin="anonymous" />
+      <a-asset-item id="model1" src="assets/model1.glb"></a-asset-item>
+      <a-asset-item id="model2" src="assets/model2.glb"></a-asset-item>
+      <a-asset-item id="model3" src="assets/model3.glb"></a-asset-item>
+      <a-asset-item id="model4" src="assets/model4.glb"></a-asset-item>
+      <a-asset-item id="model5" src="assets/model5.glb"></a-asset-item>
+      <a-asset-item id="model6" src="assets/model6.glb"></a-asset-item>
+      <a-asset-item id="model7" src="assets/model7.glb"></a-asset-item>
+      <a-asset-item id="model8" src="assets/model8.glb"></a-asset-item>
+      <a-asset-item id="model9" src="assets/model9.glb"></a-asset-item>
+      <a-asset-item id="model10" src="assets/model10.glb"></a-asset-item>
+    </a-assets>
+    <a-entity light="type: ambient; intensity: 0.95; color: #ffffff"></a-entity>
+    <a-entity light="type: directional; intensity: 0.75; color: #fff5dc" position="6 8 4"></a-entity>
+    <a-entity light="type: directional; intensity: 0.35; color: #dce7ff" position="-6 7 -5"></a-entity>
+    <a-entity id="cameraRig" position="0 1.6 13">
+      <a-camera look-controls wasd-controls-enabled="false">
+        <a-cursor id="cursor" fuse="false" raycaster="objects: .clickable" geometry="primitive: ring; radiusInner: 0.008; radiusOuter: 0.014" material="color: #ffffff; shader: flat; opacity: 0.9" position="0 0 -1"></a-cursor>
+      </a-camera>
+    </a-entity>
+    <a-plane position="0 0 0" rotation="-90 0 0" width="36" height="30" material="src: #floorimg; repeat: 6 5; roughness: 1; metalness: 0"></a-plane>
+    <a-box position="0 3 -15" width="36" height="6" depth="0.2" material="src: #walltex; repeat: 18 3"></a-box>
+    <a-box position="0 3 15" width="36" height="6" depth="0.2" material="src: #walltex; repeat: 18 3"></a-box>
+    <a-box position="-18 3 0" width="0.2" height="6" depth="30" material="src: #walltex; repeat: 15 3"></a-box>
+    <a-box position="18 3 0" width="0.2" height="6" depth="30" material="src: #walltex; repeat: 15 3"></a-box>
+    <a-plane position="0 6 0" rotation="90 0 0" width="36" height="30" material="color: #f5f5f5"></a-plane>
+    <a-entity id="corridorHotspots"></a-entity>
+    <a-entity id="museum"></a-entity>
+    <a-entity id="wallArt"></a-entity>
+  </a-scene>
+<script>
+AFRAME.registerComponent('gaze-teleport-delayed', {
+  schema: { x:{default:0}, y:{default:1.6}, z:{default:0}, timeout:{default:2000} },
+  init() {
+    this.timer = null;
+    const start = () => {
+      this.clearTimer();
+      this.timer = setTimeout(() => {
+        const rig = document.querySelector('#cameraRig');
+        if (!rig) return;
+        rig.setAttribute('animation__teleport', { property: 'position', to: `${this.data.x} ${this.data.y} ${this.data.z}`, dur: 650, easing: 'easeInOutQuad' });
+      }, this.data.timeout);
+    };
+    const stop = () => this.clearTimer();
+    this.el.addEventListener('mouseenter', start);
+    this.el.addEventListener('mouseleave', stop);
+  },
+  clearTimer() { if (this.timer) { clearTimeout(this.timer); this.timer = null; } },
+  remove() { this.clearTimer(); }
+});
+AFRAME.registerComponent('fit-model-local', {
+  schema: { maxHeight:{default:2}, maxWidth:{default:1.6}, maxDepth:{default:1.6}, lift:{default:0.04}, scaleBoost:{default:1}, rx:{default:0}, ry:{default:0}, rz:{default:0}, offsetX:{default:0}, offsetY:{default:0}, offsetZ:{default:0} },
+  init() {
+    this.el.addEventListener('model-loaded', () => {
+      const applyFit = () => {
+        const root = this.el.getObject3D('mesh'); if (!root) return;
+        root.position.set(0,0,0); root.scale.set(1,1,1);
+        root.rotation.set(THREE.MathUtils.degToRad(this.data.rx), THREE.MathUtils.degToRad(this.data.ry), THREE.MathUtils.degToRad(this.data.rz));
+        root.updateMatrixWorld(true);
+        const box = new THREE.Box3(), tmp = new THREE.Box3(), inv = new THREE.Matrix4(), rel = new THREE.Matrix4();
+        let hasMesh=false; inv.copy(root.matrixWorld).invert();
+        root.traverse((node)=>{
+          if (!node.isMesh || !node.geometry) return;
+          if (!node.geometry.boundingBox) node.geometry.computeBoundingBox();
+          tmp.copy(node.geometry.boundingBox); rel.multiplyMatrices(inv, node.matrixWorld); tmp.applyMatrix4(rel);
+          if (!hasMesh) { box.copy(tmp); hasMesh=true; } else box.union(tmp);
+        });
+        if (!hasMesh || box.isEmpty()) return;
+        const size = new THREE.Vector3(); const center = new THREE.Vector3();
+        box.getSize(size); box.getCenter(center);
+        const scale = Math.min(this.data.maxHeight/Math.max(size.y,0.001), this.data.maxWidth/Math.max(size.x,0.001), this.data.maxDepth/Math.max(size.z,0.001)) * this.data.scaleBoost;
+        root.scale.setScalar(scale);
+        root.position.set((-center.x*scale)+this.data.offsetX, ((-box.min.y*scale)+this.data.lift)+this.data.offsetY, (-center.z*scale)+this.data.offsetZ);
+        root.updateMatrixWorld(true);
+      };
+      requestAnimationFrame(()=>requestAnimationFrame(applyFit));
+    });
+  }
+});
+function addText(parent, text) {
+  const faces = [
+    {pos: '0 0.65 1.03', rot: '0 0 0'},
+    {pos: '0 0.65 -1.03', rot: '0 180 0'},
+    {pos: '1.03 0.65 0', rot: '0 -90 0'},
+    {pos: '-1.03 0.65 0', rot: '0 90 0'}
+  ];
+  faces.forEach((f) => {
+    const t = document.createElement('a-text');
+    t.setAttribute('value', text);
+    t.setAttribute('align', 'center'); t.setAttribute('anchor', 'center'); t.setAttribute('baseline', 'center');
+    t.setAttribute('color', '#1b130a'); t.setAttribute('width', '1.55'); t.setAttribute('wrap-count', '12');
+    t.setAttribute('line-height', '44'); t.setAttribute('position', f.pos); t.setAttribute('rotation', f.rot);
+    parent.appendChild(t);
+  });
+}
+function addHotspot(parent, pos, teleportTo) {
+  const spot = document.createElement('a-cylinder');
+  spot.setAttribute('class', 'clickable'); spot.setAttribute('height', '0.05'); spot.setAttribute('radius', '0.35');
+  spot.setAttribute('position', `${pos.x} 0.03 ${pos.z}`);
+  spot.setAttribute('material', 'color: #2e78ff; opacity: 0.65; emissive: #2e78ff; emissiveIntensity: 0.25');
+  spot.setAttribute('gaze-teleport-delayed', `x:${teleportTo.x}; y:1.6; z:${teleportTo.z}; timeout:2000`); parent.appendChild(spot);
+  const ring = document.createElement('a-ring');
+  ring.setAttribute('rotation', '-90 0 0'); ring.setAttribute('position', `${pos.x} 0.055 ${pos.z}`);
+  ring.setAttribute('radius-inner', '0.22'); ring.setAttribute('radius-outer', '0.30');
+  ring.setAttribute('material', 'color: #ffffff; opacity: 0.95; side: double'); parent.appendChild(ring);
+}
+function addExhibitFocus(parent, focusPos) {
+  const hit = document.createElement('a-cylinder'); hit.setAttribute('class', 'clickable'); hit.setAttribute('visible', 'false');
+  hit.setAttribute('position', '0 1.8 0'); hit.setAttribute('height', '3.8'); hit.setAttribute('radius', '1.15');
+  hit.setAttribute('gaze-teleport-delayed', `x:${focusPos.x}; y:1.6; z:${focusPos.z}; timeout:5000`); parent.appendChild(hit);
+}
+function addWallArt(assetId, x, y, z, rx, ry, rz, w, h) {
+  const art = document.createElement('a-plane');
+  art.setAttribute('position', `${x} ${y} ${z}`); art.setAttribute('rotation', `${rx} ${ry} ${rz}`);
+  art.setAttribute('width', w); art.setAttribute('height', h);
+  art.setAttribute('material', `src: #${assetId}; shader: flat; side: double; transparent: true`);
+  document.querySelector('#wallArt').appendChild(art);
+}
+const pedestalLayout = { 1:[-12,-8],2:[-4,-8],3:[4,-8],4:[12,-8],5:[-12,1],6:[-4,1],7:[4,1],8:[12,1],9:[-6,10],10:[6,10] };
+const exhibits = [
+  {name: 'Mummy Case and Mummified Remains of Tabes', asset: '#model1', pedestal: 1, maxH: 2.8, maxW: 1.5, maxD: 1.2, scaleBoost: 3.0, rx: -90, ry: 180, offsetY: 0.03},
+  {name: 'Diadem', asset: '#model2', pedestal: 2, maxH: 1.0, maxW: 1.5, maxD: 1.5, scaleBoost: 1.0},
+  {name: 'Chair of Queen Hetepheres', asset: '#model3', pedestal: 3, maxH: 1.8, maxW: 1.7, maxD: 1.7, scaleBoost: 1.0, ry: 180},
+  {name: 'Kaaper the Sheikh el-Beled', asset: '#model4', pedestal: 4, maxH: 2.2, maxW: 1.5, maxD: 1.5, scaleBoost: 1.0},
+  {name: 'Upper Part of False Door of Tjenti', asset: '#model5', pedestal: 5, maxH: 2.0, maxW: 1.6, maxD: 0.9, scaleBoost: 1.0, ry: 180},
+  {name: 'The Will of Kaemnefret', asset: '#model6', pedestal: 6, maxH: 1.9, maxW: 1.6, maxD: 0.8, scaleBoost: 1.0},
+  {name: 'The Seated Scribe', asset: '#model7', pedestal: 7, maxH: 1.7, maxW: 1.5, maxD: 1.5, scaleBoost: 1.0},
+  {name: 'Pyramidion of Amenemhat III', asset: '#model8', pedestal: 8, maxH: 1.8, maxW: 1.6, maxD: 1.6, scaleBoost: 1.0, ry: 180, offsetY: 0.0},
+  {name: 'Coffin of Akhenaten Tomb KV55', asset: '#model9', pedestal: 9, maxH: 2.7, maxW: 1.4, maxD: 1.0, scaleBoost: 1.0},
+  {name: 'Textured Nefertiti', asset: '#model10', pedestal: 10, maxH: 1.7, maxW: 1.5, maxD: 1.5, scaleBoost: 1.0}
+];
+const museum = document.querySelector('#museum');
+exhibits.forEach((item) => {
+  const [x,z]=pedestalLayout[item.pedestal];
+  const group = document.createElement('a-entity'); group.setAttribute('position', `${x} 0 ${z}`);
+  const wide = item.pedestal>=9;
+  const pedestal = document.createElement('a-box'); pedestal.setAttribute('position', '0 0.6 0');
+  pedestal.setAttribute('width', wide ? '2.4' : '2.0'); pedestal.setAttribute('height', '1.2'); pedestal.setAttribute('depth', wide ? '2.2' : '2.0'); pedestal.setAttribute('material', 'color: #efe8dc; roughness: 1; metalness: 0.05'); group.appendChild(pedestal);
+  const trim = document.createElement('a-box'); trim.setAttribute('position', '0 1.215 0'); trim.setAttribute('width', wide ? '2.55' : '2.15'); trim.setAttribute('height', '0.06'); trim.setAttribute('depth', wide ? '2.35' : '2.15'); trim.setAttribute('material', 'color: #a68552; roughness: 0.95'); group.appendChild(trim);
+  addText(group, item.name);
+  const modelWrap = document.createElement('a-entity'); modelWrap.setAttribute('position', '0 1.245 0');
+  modelWrap.setAttribute('rotation', `0 ${Math.round(THREE.MathUtils.radToDeg(Math.atan2(x, z)))} 0`); group.appendChild(modelWrap);
+  const model = document.createElement('a-entity');
+  model.setAttribute('gltf-model', item.asset);
+  model.setAttribute('fit-model-local', `maxHeight:${item.maxH}; maxWidth:${item.maxW}; maxDepth:${item.maxD}; scaleBoost:${item.scaleBoost || 1}; lift:0.03; rx:${item.rx || 0}; ry:${item.ry || 0}; rz:${item.rz || 0}; offsetX:${item.offsetX || 0}; offsetY:${item.offsetY || 0}; offsetZ:${item.offsetZ || 0}`);
+  modelWrap.appendChild(model);
+  const dir = new THREE.Vector3(-x,0,-z).normalize();
+  const mid = new THREE.Vector3(x,0,z).add(dir.clone().multiplyScalar(2.7));
+  addExhibitFocus(modelWrap, {x:mid.x, z:mid.z});
+  const sideDist = 2.9;
+  [
+    new THREE.Vector3(x,0,z - sideDist),
+    new THREE.Vector3(x,0,z + sideDist),
+    new THREE.Vector3(x - sideDist,0,z),
+    new THREE.Vector3(x + sideDist,0,z)
+  ].forEach((p) => addHotspot(document.querySelector('#corridorHotspots'), {x:p.x, z:p.z}, {x:p.x, z:p.z}));
+  museum.appendChild(group);
+});
+[{x:0,z:13},{x:0,z:6},{x:0,z:-2},{x:0,z:-12},{x:-16,z:0},{x:16,z:0},{x:-16,z:12},{x:16,z:12}].forEach((p)=>addHotspot(document.querySelector('#corridorHotspots'),p,p));
+addWallArt('img1', -11.5, 3.3, -14.88, 0, 0, 0, 6.20, 2.61);
+addWallArt('img2', 0, 3.3, -14.88, 0, 0, 0, 5.20, 2.60);
+addWallArt('img3', 11.5, 3.3, -14.88, 0, 0, 0, 4.80, 2.70);
+addWallArt('img4', -11.5, 3.3, 14.88, 0, 180, 0, 1.80, 2.70);
+addWallArt('img5', 0, 3.3, 14.88, 0, 180, 0, 4.05, 2.70);
+addWallArt('img6', 11.5, 3.3, 14.88, 0, 180, 0, 3.00, 2.69);
+addWallArt('img7', -17.88, 3.3, 0, 0, 90, 0, 2.70, 2.70);
+addWallArt('logo11', 17.88, 3.3, 0, 0, -90, 0, 1.42, 2.70);
+</script>
+</body>
+</html>
